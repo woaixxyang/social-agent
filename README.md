@@ -26,9 +26,7 @@
 
 ## 🚀 一鍵安裝（不需要寫程式、不用終端機）
 
-> ⚠️ 按鈕需要這個 repo 是 **public GitHub repo**。請先把這份專案推到你自己的公開 GitHub repo，再把下面網址換成你的 repo 網址。
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=<YOUR_PUBLIC_GITHUB_REPO_URL>)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/woaixxyang/social-agent)
 
 點按鈕後，Cloudflare 會在瀏覽器引導你：複製 repo 到你帳號、**自動建立 KV**、並**逐欄提示你填入憑證**（每欄都有說明告訴你去哪拿）。完全不碰終端機。
 
