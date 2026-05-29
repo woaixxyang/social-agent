@@ -1,8 +1,12 @@
 # 開始使用：把發文 agent 變成你自己的
 
-這份指南帶你從零到能用。流程是：**建 3 個開發者 app（手動，約 10 分鐘）→ 跑 `./setup.sh`（自動）→ 在 Claude 接上連接器**。
+這份指南帶你從零到能用，**不需要寫程式**。流程是：**建 3 個開發者 app（手動，約 10 分鐘）→ 一鍵部署 → 在 Claude 接上連接器**。
 
-`setup.sh` 會自動幫你開好下面每個後台頁面、自動建 KV、寫機密、部署、等授權完成。你只需要在頁面上**建 app、把帳號/密鑰貼回終端機**。
+部署有兩條路，二選一：
+- **🟢 一鍵按鈕（推薦，不用終端機）**：點 README 的「Deploy to Cloudflare」按鈕，在瀏覽器填入憑證即可。
+- **⚙️ 終端機腳本（開發者）**：`./setup.sh`，自動處理全部。
+
+唯一無法自動化的，是下面「第一步」建立 3 個 app——因為發文 token 綁在你自己的 app+帳號上，平台規定必須本人到後台建、同意條款。
 
 ---
 
@@ -54,24 +58,53 @@
 
 ---
 
-## 第二步：跑設定精靈
+## 第二步：部署（二選一）
+
+### 🟢 方式 A：一鍵按鈕（推薦，不用終端機）
+
+1. 先把這份專案推到你自己的 **public GitHub repo**，並把 README 裡按鈕網址的 `<YOUR_PUBLIC_GITHUB_REPO_URL>` 換成你的 repo 網址（按鈕規定 repo 要公開）。
+2. 點 **Deploy to Cloudflare** 按鈕 → 用 Cloudflare 帳號登入。
+3. Cloudflare 會自動建立 KV，並**逐欄提示你填入**第一步拿到的憑證（每欄都有說明）：
+   - `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`
+   - `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET`
+   - `THREADS_APP_ID` / `THREADS_APP_SECRET`
+   - `COOKIE_ENCRYPTION_KEY`（貼一段長亂數即可）
+   - `SETUP_KEY`（自己設一組密碼，記下來，等下授權要用）
+   - `ALLOWED_GITHUB_LOGINS`（填你的 GitHub 帳號）
+4. 完成部署，記下你的 Worker 網址（像 `https://social-content-mcp.<你的子網域>.workers.dev`）。
+
+### ⚙️ 方式 B：終端機腳本（開發者）
 
 ```bash
 ./setup.sh
 ```
 
-它會自動：登入 Cloudflare → 收集上面三組憑證 → 產生隨機金鑰 → 建 KV → 寫所有 secrets → 部署 → 給你要回填的網址 → 開設定頁讓你授權 → **自動偵測 token 寫入完成**。
-
-過程中你只會被要求：
-1. 貼上三個 app 的 client id / secret 與 GitHub 帳號
-2. 部署後，把腳本印出的三個 callback/redirect 網址貼回各後台並儲存
-3. 在自動開啟的設定頁，對 LinkedIn、Threads 各點一次 **Allow**
+自動：登入 Cloudflare → 收集憑證 → 產金鑰 → 建 KV → 寫 secrets → 部署 → 開設定頁授權並**自動偵測 token 寫入完成**。
 
 ---
 
-## 第三步：在 Claude 接上連接器
+## 第三步：回填 callback/redirect 網址
 
-`setup.sh` 結束會印出你的 Worker 網址。到 **claude.ai → Settings → Connectors → Add custom connector**：
+部署拿到 Worker 網址後（方式 B 的腳本會直接印出來），回到三個 app 後台把對應網址填好並**儲存**：
+
+| App 後台 | 要填的網址 |
+|---|---|
+| GitHub OAuth App → Authorization callback URL | `https://<worker>/callback` |
+| LinkedIn → Auth → Authorized redirect URLs | `https://<worker>/setup/linkedin/callback` |
+| Threads → Redirect Callback URLs | `https://<worker>/setup/threads/callback` |
+
+> 沒填或填錯，下一步授權會出現 `redirect_uri does not match`。
+
+## 第四步：授權各平台
+
+打開 `https://<worker>/setup?key=<你設的 SETUP_KEY>`，對 **LinkedIn**、**Threads** 各點一次連結並按 **Allow**。看到「設定完成 ✅」就代表 token 已存好。
+（方式 B 的腳本會自動開這頁並偵測完成。）
+
+---
+
+## 第五步：在 Claude 接上連接器
+
+到 **claude.ai → Settings → Connectors → Add custom connector**：
 
 - **Remote MCP server URL**：`https://<你的 worker>/mcp`
 - **Transport**：Streamable HTTP

@@ -19,6 +19,7 @@
   "durable_objects": {
     "bindings": [{ "class_name": "MyMCP", "name": "MCP_OBJECT" }]
   },
+  // 這是佔位值:用 Deploy to Cloudflare 按鈕會自動建立 KV 並回填真實 id;用 setup.sh 則由腳本填入。
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "PLACEHOLDER_KV_ID" }],
   "vars": {
     // setup.sh 會填入你的 GitHub 帳號；多個用逗號分隔。留空 = 沒人能用發文工具。

@@ -2,6 +2,39 @@
   "name": "social-content-mcp",
   "version": "0.1.0",
   "private": true,
+  "cloudflare": {
+    "label": "Social Content MCP",
+    "products": ["Workers"],
+    "bindings": {
+      "GITHUB_CLIENT_ID": {
+        "description": "GitHub OAuth App 的 **Client ID**（連接器登入用）。到 [GitHub Developer settings](https://github.com/settings/developers) → New OAuth App 建立後取得。"
+      },
+      "GITHUB_CLIENT_SECRET": {
+        "description": "上述 GitHub OAuth App 的 **Client Secret**（按 Generate a new client secret 產生）。"
+      },
+      "COOKIE_ENCRYPTION_KEY": {
+        "description": "加密登入 cookie 用的隨機字串。可跑 `openssl rand -hex 32`,或直接貼一段 40 字以上的亂數。"
+      },
+      "LINKEDIN_CLIENT_ID": {
+        "description": "LinkedIn App 的 **Client ID**。到 [LinkedIn 開發者後台](https://www.linkedin.com/developers/apps) 建立 app(需加 Sign In with OpenID Connect 與 Share on LinkedIn 產品)。"
+      },
+      "LINKEDIN_CLIENT_SECRET": {
+        "description": "上述 LinkedIn App 的 **Primary Client Secret**。"
+      },
+      "THREADS_APP_ID": {
+        "description": "Threads(Meta) App 的 **App ID**。到 [Meta 開發者後台](https://developers.facebook.com/apps) 建立含 Threads 使用案例的 app 取得。"
+      },
+      "THREADS_APP_SECRET": {
+        "description": "上述 Meta App 的 **App secret**(App settings → Basic)。"
+      },
+      "SETUP_KEY": {
+        "description": "自己設一組**密碼**(任意長字串)。稍後打開設定頁授權時要用,請記下來。"
+      },
+      "ALLOWED_GITHUB_LOGINS": {
+        "description": "**你的 GitHub 帳號**(username)。只有名單內帳號能使用發文工具;多個用逗號分隔。"
+      }
+    }
+  },
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
