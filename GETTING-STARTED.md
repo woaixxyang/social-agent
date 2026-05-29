@@ -1,0 +1,116 @@
+# 開始使用：把發文 agent 變成你自己的
+
+這份指南帶你從零到能用。流程是：**建 3 個開發者 app（手動，約 10 分鐘）→ 跑 `./setup.sh`（自動）→ 在 Claude 接上連接器**。
+
+`setup.sh` 會自動幫你開好下面每個後台頁面、自動建 KV、寫機密、部署、等授權完成。你只需要在頁面上**建 app、把帳號/密鑰貼回終端機**。
+
+---
+
+## 需要準備
+
+- Node.js 18+（<https://nodejs.org>）
+- 一個 **Cloudflare** 帳號（免費方案就夠）
+- **GitHub**、**LinkedIn**、**Threads（= Instagram 帳號）** 各一個
+- 一台能開瀏覽器的電腦（OAuth 授權需要你點「Allow」）
+
+> 為什麼要自己建 app？因為發文用的 token 綁在「你自己的 app + 你自己的帳號」上，無法共用別人的（共用等於用別人身分發文，也違反平台規則）。這一步是唯一無法自動化的部分。
+
+---
+
+## 第一步：建立 3 個開發者 app
+
+跑 `setup.sh` 時它會依序開啟下面頁面。你也可以先全部建好、把憑證記下來再跑。
+
+### A) GitHub OAuth App —— 連接器的登入閘門
+
+1. 開 <https://github.com/settings/developers> → **New OAuth App**
+2. 填寫：
+   - **Application name**：隨意，例如 `my-social-agent`
+   - **Homepage URL**：先填 `https://example.com`（之後不重要）
+   - **Authorization callback URL**：先填 `https://example.com/callback`
+     （部署後 `setup.sh` 會給你真正的 `https://<worker>/callback`，再回來改這欄並儲存）
+3. 建好後記下 **Client ID**，按 **Generate a new client secret** 取得 **Client Secret**
+4. 準備好你的 **GitHub username**（會被加進白名單，只有你能用發文工具）
+
+### B) LinkedIn App
+
+1. 開 <https://www.linkedin.com/developers/apps/new> 建立 app（需綁定一個 LinkedIn 公司專頁，沒有就臨時建一個）
+2. 進 app → **Products** 分頁，新增：
+   - **Sign In with LinkedIn using OpenID Connect**
+   - **Share on LinkedIn**
+3. 進 **Auth** 分頁，記下 **Client ID** 與 **Primary Client Secret**
+4. **Authorized redirect URLs** 先留著，部署後 `setup.sh` 會給你 `https://<worker>/setup/linkedin/callback` 再回填儲存
+
+### C) Threads（Meta）App
+
+1. 開 <https://developers.facebook.com/apps/> → **Create app**
+2. 用途選含 **Threads** 的使用案例（Use case），建立後在左側找到 **Threads API / Threads 使用案例**
+3. 取得 **App ID** 與 **App secret**（App secret 在 App settings → Basic）
+4. **把自己加成測試者（重要，否則授權會報 `1349245`）**：
+   - 在 app 的 **Threads → Roles / App roles** 把你自己的 Threads 帳號加為 **Threads Tester**
+   - 用**電腦瀏覽器**開 [threads.net](https://www.threads.net) → **Settings → Account → Website permissions** → **接受（Accept）** 那筆邀請
+   - ⚠️ 即使你是 app 管理員也要做這一步；邀請入口藏得很深，手機 App 常看不到，請用網頁版
+5. **Redirect Callback URLs** 先留著，部署後 `setup.sh` 會給你 `https://<worker>/setup/threads/callback` 再回填儲存
+
+---
+
+## 第二步：跑設定精靈
+
+```bash
+./setup.sh
+```
+
+它會自動：登入 Cloudflare → 收集上面三組憑證 → 產生隨機金鑰 → 建 KV → 寫所有 secrets → 部署 → 給你要回填的網址 → 開設定頁讓你授權 → **自動偵測 token 寫入完成**。
+
+過程中你只會被要求：
+1. 貼上三個 app 的 client id / secret 與 GitHub 帳號
+2. 部署後，把腳本印出的三個 callback/redirect 網址貼回各後台並儲存
+3. 在自動開啟的設定頁，對 LinkedIn、Threads 各點一次 **Allow**
+
+---
+
+## 第三步：在 Claude 接上連接器
+
+`setup.sh` 結束會印出你的 Worker 網址。到 **claude.ai → Settings → Connectors → Add custom connector**：
+
+- **Remote MCP server URL**：`https://<你的 worker>/mcp`
+- **Transport**：Streamable HTTP
+- 儲存 → 點連接 → 用你的 GitHub 帳號登入授權
+
+手機版 Claude App 登入同一帳號後會自動同步。
+
+---
+
+## 使用方式
+
+1. 把 `prompts/system_prompt.md` 當系統提示（或設成 Project 指示），用 `templates/content_brief.md` 丟想法。
+2. Claude 產出 LinkedIn 中／英、Threads 草稿。
+3. 你改到滿意，說「把這篇發到 LinkedIn」。
+4. Claude 呼叫 `publish_to_linkedin` / `publish_to_threads` → **跳工具授權框（人工最後閘門）** → 你按允許 → 送出。
+
+### 想同步到 Facebook 粉專？
+
+不需要在這套裡另外設定 Facebook。到 **Threads App → 設定 → 開啟「同步分享到 Facebook」**，之後你發的 Threads 會自動轉發到綁定的 FB 粉專，更省事也少維護一個 app。
+
+---
+
+## 維護
+
+- **社群 token 約 60 天過期**：重開 `setup.sh` 結尾印出的 `https://<worker>/setup?key=...` 連結，對各平台再授權一次即可（token 會覆寫進 KV）。
+- **LinkedIn API 版本每年會過期**：`src/linkedin.ts` 的 `LINKEDIN_VERSION`（格式 `YYYYMM`）只支援約 12 個月，過期會回 `NONEXISTENT_VERSION`。更新成當前月份後 `npx wrangler deploy`。
+- **改了程式碼**：`npx wrangler deploy` 重新部署才生效。
+
+---
+
+## 疑難排解
+
+| 症狀 | 多半原因 |
+|---|---|
+| 連接器看不到工具 | GitHub 帳號沒進 `ALLOWED_GITHUB_LOGINS`，或登入的不是那個帳號 |
+| `/setup` 顯示 Unauthorized | 網址的 `?key=` 跟 `SETUP_KEY` 不一致 |
+| 授權後發文說「尚未完成設定」 | KV 沒 token，重開設定頁授權；用 `npx wrangler kv key list --namespace-id=<id> --remote` 檢查（**務必加 `--remote`**） |
+| `redirect_uri does not match` | 後台沒填、或填錯 callback/redirect 網址 |
+| Threads `error_code 1349245` | 沒接受 Threads Tester 邀請（見第一步 C-4） |
+| 發文 LinkedIn 回 `NONEXISTENT_VERSION` | API 版本過期，更新 `src/linkedin.ts` 的 `LINKEDIN_VERSION` 再部署 |
+
+即時 log：`npx wrangler tail`

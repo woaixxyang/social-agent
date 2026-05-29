@@ -1,0 +1,29 @@
+/**
+ * Cloudflare Worker 設定。
+ *
+ * 你通常不需要手動改這個檔案 —— 跑 ./setup.sh 會自動：
+ *   1. 建立 KV namespace 並把 id 填進下面的 kv_namespaces
+ *   2. 把你的 GitHub 帳號填進 ALLOWED_GITHUB_LOGINS（發文工具的白名單）
+ *   3. 用 wrangler secret put 設定所有機密：
+ *      GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET / COOKIE_ENCRYPTION_KEY
+ *      LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET
+ *      THREADS_APP_ID / THREADS_APP_SECRET / SETUP_KEY
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "social-content-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-03-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "migrations": [{ "new_sqlite_classes": ["MyMCP"], "tag": "v1" }],
+  "durable_objects": {
+    "bindings": [{ "class_name": "MyMCP", "name": "MCP_OBJECT" }]
+  },
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "PLACEHOLDER_KV_ID" }],
+  "vars": {
+    // setup.sh 會填入你的 GitHub 帳號；多個用逗號分隔。留空 = 沒人能用發文工具。
+    "ALLOWED_GITHUB_LOGINS": ""
+  },
+  "observability": { "enabled": true },
+  "dev": { "port": 8788 }
+}

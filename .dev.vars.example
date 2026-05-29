@@ -1,0 +1,14 @@
+# 本機開發用(wrangler dev 會讀)。正式部署改用 wrangler secret put。
+# 複製成 .dev.vars 後填入,.dev.vars 已被 .gitignore 忽略。
+
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+COOKIE_ENCRYPTION_KEY=
+
+LINKEDIN_CLIENT_ID=
+LINKEDIN_CLIENT_SECRET=
+THREADS_APP_ID=
+THREADS_APP_SECRET=
+
+# 保護 /setup 流程的隨機字串,自己設一個長亂數
+SETUP_KEY=
