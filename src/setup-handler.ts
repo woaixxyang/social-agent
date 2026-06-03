@@ -93,7 +93,8 @@ app.get("/setup/threads", (c) => {
   const auth = new URL("https://threads.net/oauth/authorize");
   auth.searchParams.set("client_id", c.env.THREADS_APP_ID);
   auth.searchParams.set("redirect_uri", redirectUri);
-  auth.searchParams.set("scope", "threads_basic,threads_content_publish");
+  // threads_manage_insights:讀取貼文成效(觀看/讚/回覆/轉發/引用)所需,缺它回拉 insights 會 4xx。
+  auth.searchParams.set("scope", "threads_basic,threads_content_publish,threads_manage_insights");
   auth.searchParams.set("response_type", "code");
   auth.searchParams.set("state", c.env.SETUP_KEY);
   return c.redirect(auth.href);

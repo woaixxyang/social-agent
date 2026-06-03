@@ -36,3 +36,51 @@ export async function publishToThreads(
   const { id } = (await publishRes.json()) as { id: string };
   return { id, url: `https://www.threads.net/@me/post/${id}` };
 }
+
+// 單篇貼文的成效。lifetime period,每個 metric 回一個 value。
+// 需要 token 具備 threads_manage_insights 權限,否則會回 4xx。
+const INSIGHT_METRICS = ["views", "likes", "replies", "reposts", "quotes", "shares"] as const;
+
+export interface ThreadsInsights {
+  views: number;
+  likes: number;
+  replies: number;
+  reposts: number;
+  quotes: number;
+  shares: number;
+  engagementRate: number; // (likes + replies + reposts + quotes) / views
+}
+
+export async function fetchThreadsInsights(
+  accessToken: string,
+  mediaId: string,
+): Promise<ThreadsInsights> {
+  const url = new URL(`${GRAPH_BASE}/${mediaId}/insights`);
+  url.searchParams.set("metric", INSIGHT_METRICS.join(","));
+  url.searchParams.set("access_token", accessToken);
+
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Threads insights 失敗 (${res.status}): ${await res.text()}`);
+  }
+  const body = (await res.json()) as {
+    data?: { name: string; values?: { value?: number }[] }[];
+  };
+
+  // value 為 0 的 metric 有時不會回傳,一律以 0 補齊。
+  const m: Record<string, number> = {};
+  for (const metric of body.data ?? []) {
+    m[metric.name] = metric.values?.[0]?.value ?? 0;
+  }
+  const views = m.views ?? 0;
+  const interactions = (m.likes ?? 0) + (m.replies ?? 0) + (m.reposts ?? 0) + (m.quotes ?? 0);
+  return {
+    views,
+    likes: m.likes ?? 0,
+    replies: m.replies ?? 0,
+    reposts: m.reposts ?? 0,
+    quotes: m.quotes ?? 0,
+    shares: m.shares ?? 0,
+    engagementRate: views > 0 ? interactions / views : 0,
+  };
+}

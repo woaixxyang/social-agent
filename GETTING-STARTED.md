@@ -49,6 +49,7 @@
 
 1. 開 <https://developers.facebook.com/apps/> → **Create app**
 2. 用途選含 **Threads** 的使用案例（Use case），建立後在左側找到 **Threads API / Threads 使用案例**
+   - 在該 use case 的權限清單裡，確認勾選 **`threads_basic`**、**`threads_content_publish`**、**`threads_manage_insights`**（最後一個是回拉貼文成效用的，沒勾的話成效功能會授權失敗）
 3. 取得 **App ID** 與 **App secret**（App secret 在 App settings → Basic）
 4. **把自己加成測試者（重要，否則授權會報 `1349245`）**：
    - 在 app 的 **Threads → Roles / App roles** 把你自己的 Threads 帳號加為 **Threads Tester**
@@ -97,7 +98,7 @@
 
 ## 第四步：授權各平台
 
-打開 `https://<worker>/setup?key=<你設的 SETUP_KEY>`，對 **LinkedIn**、**Threads** 各點一次連結並按 **Allow**。看到「設定完成 ✅」就代表 token 已存好。
+打開 `https://<worker>/setup?key=<你設的 SETUP_KEY>`，對 **LinkedIn**、**Threads** 各點一次連結並按 **Allow**。看到「設定完成 ✅」就代表 token 已存好。Threads 授權頁會請求發文與**成效（insights）**權限，一併允許即可。
 （方式 B 的腳本會自動開這頁並偵測完成。）
 
 ---
@@ -121,6 +122,15 @@
 3. 你改到滿意，說「把這篇發到 LinkedIn」。
 4. Claude 呼叫 `publish_to_linkedin` / `publish_to_threads` → **跳工具授權框（人工最後閘門）** → 你按允許 → 送出。
 
+### 追蹤 Threads 成效
+
+發到 Threads 的文會自動記錄。隔幾小時（讓數據累積）後，對 Claude 說：
+
+- 「回拉 Threads 成效」→ 觸發 `refresh_threads_insights`，抓觀看／讚／回覆／轉發、算互動率。
+- 「列出 Threads 貼文表現」→ 觸發 `list_threads_performance`，依互動率排序，看哪種內容有效。
+
+> 只會記錄部署後才發的文；剛發的文成效多半是 0，隔天再回拉。
+
 ### 想同步到 Facebook 粉專？
 
 不需要在這套裡另外設定 Facebook。到 **Threads App → 設定 → 開啟「同步分享到 Facebook」**，之後你發的 Threads 會自動轉發到綁定的 FB 粉專，更省事也少維護一個 app。
@@ -132,6 +142,7 @@
 - **社群 token 約 60 天過期**：重開 `setup.sh` 結尾印出的 `https://<worker>/setup?key=...` 連結，對各平台再授權一次即可（token 會覆寫進 KV）。
 - **LinkedIn API 版本每年會過期**：`src/linkedin.ts` 的 `LINKEDIN_VERSION`（格式 `YYYYMM`）只支援約 12 個月，過期會回 `NONEXISTENT_VERSION`。更新成當前月份後 `npx wrangler deploy`。
 - **改了程式碼**：`npx wrangler deploy` 重新部署才生效。
+- **從沒有成效功能的舊版升級**：新增了 `threads_manage_insights` 權限，部署後**要重跑一次 `/setup/threads` 重新授權**，`refresh_threads_insights` 才不會回拉失敗。
 
 ---
 
@@ -145,5 +156,6 @@
 | `redirect_uri does not match` | 後台沒填、或填錯 callback/redirect 網址 |
 | Threads `error_code 1349245` | 沒接受 Threads Tester 邀請（見第一步 C-4） |
 | 發文 LinkedIn 回 `NONEXISTENT_VERSION` | API 版本過期，更新 `src/linkedin.ts` 的 `LINKEDIN_VERSION` 再部署 |
+| 回拉成效 `refresh_threads_insights` 失敗 | Threads token 缺 `threads_manage_insights`：重跑 `/setup/threads` 重新授權；或 app 的 Threads use case 沒勾這個權限 |
 
 即時 log：`npx wrangler tail`

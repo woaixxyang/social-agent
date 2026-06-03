@@ -13,6 +13,7 @@
 - **手機也能用，電腦關機也能發**：它是**雲端連接器（remote MCP）**，不是瀏覽器外掛——手機、網頁、桌面版 Claude 都能用；外掛類方案多半只在桌面 Chrome。
 - **你完全擁有**：token、內容、程式碼都在你自己的 Cloudflare，沒有第三方看得到；開源、可稽核、可改成你的語氣與流程，也能整包分享給別人自架。
 - **人在迴路、不亂發**：每次發佈前都跳授權框讓你確認。
+- **自動追蹤互動率**：發到 Threads 的文會自動留紀錄，一句話就能回拉觀看／讚／回覆／轉發、算出互動率並排序，看出哪種內容真正有效，而不是憑感覺發。
 
 ### 和「一堆 agent 幫你做事」的平台有什麼不同
 
@@ -59,10 +60,20 @@ Claude（手機／網頁／桌面）
                                   └ token 存在 Worker 的 KV（OAUTH_KV）
 ```
 
-- `src/index.ts`：MCP server，提供 `publish_to_linkedin`、`publish_to_threads`，用 `ALLOWED_GITHUB_LOGINS` 白名單把關。
+- `src/index.ts`：MCP server，提供 `publish_to_linkedin`、`publish_to_threads`，以及成效工具 `refresh_threads_insights`、`list_threads_performance`，用 `ALLOWED_GITHUB_LOGINS` 白名單把關。
 - `src/setup-handler.ts`：一次性 OAuth 設定流程（`/setup/*`），把 token 存進 KV。
-- `src/linkedin.ts` / `src/threads.ts`：各平台發文邏輯。
+- `src/linkedin.ts` / `src/threads.ts`：各平台發文邏輯（`threads.ts` 另含成效回拉 `fetchThreadsInsights`）。
+- `src/post-log.ts`：把發布與成效記進 KV（`postlog:threads:*`），是成效追蹤的儲存層。
 - `prompts/system_prompt.md`：內容語氣與定位的權威定義（最核心的部分）。
+
+## 追蹤成效（互動率）
+
+發到 Threads 的貼文會自動記錄。想知道表現時，對 Claude 說「回拉 Threads 成效」「列出 Threads 貼文表現」即可：
+
+- `refresh_threads_insights`：回拉觀看／讚／回覆／轉發／引用，算出**互動率 =（讚＋回覆＋轉發＋引用）÷ 觀看**，存回紀錄。
+- `list_threads_performance`：依互動率（或觀看數、時間）排序列出，幫你歸納哪種內容有效。
+
+兩個提醒：**只會記錄部署後才發的文**（舊文沒有紀錄）；**剛發的文成效可能還是 0**，Threads 要幾小時才有數據，隔天再回拉。需要 Threads token 具備 `threads_manage_insights` 權限（見 GETTING-STARTED）。
 
 ## 想同步到 Facebook 粉專？
 
@@ -72,5 +83,6 @@ Claude（手機／網頁／桌面）
 
 - 社群 token 約 60 天過期 → 重開 `https://<worker>/setup?key=...` 再授權一次。
 - `src/linkedin.ts` 的 `LINKEDIN_VERSION` 每年會過期（`NONEXISTENT_VERSION`）→ 更新後重新部署。
+- **從舊版升級上來**：成效功能新增了 `threads_manage_insights` 權限，部署新版後**要重跑一次 `/setup/threads` 重新授權**，否則 `refresh_threads_insights` 會回拉失敗。
 
 所有 token / 密鑰都只存在你自己的 Cloudflare，不會進到這個 repo（見 `.gitignore`）。
